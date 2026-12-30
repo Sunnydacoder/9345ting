@@ -39,6 +39,7 @@ local settings = {
     esp = false,
     infStamina = false,
     infVitals = false,
+    autoWarmer = false,
     speedBoost = false,
     walkSpeed = 22,
     targetOnly = false,
@@ -374,6 +375,10 @@ track(RunService.Heartbeat:Connect(function()
         if (char:GetAttribute("Hunger") or 100) < maxH then char:SetAttribute("Hunger", maxH) end
         if (char:GetAttribute("Thirst") or 100) < maxT then char:SetAttribute("Thirst", maxT) end
     end
+    if settings.autoWarmer then
+        if (LocalPlayer:GetAttribute("Warmth") or 100) < 100 then LocalPlayer:SetAttribute("Warmth", 100) end
+        if (char:GetAttribute("Warmth") or 100) < 100 then char:SetAttribute("Warmth", 100) end
+    end
     if settings.speedBoost then
         local hum = char:FindFirstChildOfClass("Humanoid")
         if hum and hum.WalkSpeed < settings.walkSpeed then
@@ -545,7 +550,8 @@ makeHeader(30, "VISUALS & MOVEMENT")
 makeSwitch(31, "ESP (Red Outline + Name)", "esp")
 makeSwitch(32, "Infinite Stamina", "infStamina")
 makeSwitch(33, "Infinite Hunger & Thirst", "infVitals")
-makeSwitch(34, "WalkSpeed Boost (22)", "speedBoost")
+makeSwitch(34, "Auto Warmer (No Freeze)", "autoWarmer")
+makeSwitch(35, "WalkSpeed Boost (22)", "speedBoost")
 
 makeHeader(40, "TARGET")
 makeSwitch(41, "Target Only", "targetOnly")
