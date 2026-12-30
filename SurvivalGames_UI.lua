@@ -192,14 +192,28 @@ local function doDodge(vel)
     end
 end
 
+local activeProjectiles = {}
+
+track(Workspace.DescendantAdded:Connect(function(obj)
+    if isProjectileCandidate(obj) then
+        activeProjectiles[obj] = true
+    end
+end))
+
+track(Workspace.DescendantRemoving:Connect(function(obj)
+    activeProjectiles[obj] = nil
+end))
+
 track(RunService.Heartbeat:Connect(function()
     if not settings.autoDash then return end
     local char = LocalPlayer.Character
     local hrp = char and char:FindFirstChild("HumanoidRootPart")
     if not hrp then return end
 
-    for _, obj in ipairs(Workspace:GetDescendants()) do
-        if not dodgedParts[obj] and isProjectileCandidate(obj) then
+    for obj in pairs(activeProjectiles) do
+        if not obj.Parent or obj.Anchored then
+            activeProjectiles[obj] = nil
+        elseif not dodgedParts[obj] then
             local vel = obj.AssemblyLinearVelocity
             if vel.Magnitude > 30 then
                 local toMe = hrp.Position - obj.Position
