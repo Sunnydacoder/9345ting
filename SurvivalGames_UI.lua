@@ -76,9 +76,19 @@ local function doParry()
     if not char or char:GetAttribute("Stunned") or char:GetAttribute("InWater") then return end
     if char:GetAttribute("Blocking") or char:GetAttribute("Parrying") then return end
     lastParryAt = now
-    if CombatRemote then
+    -- Tap F (0x46) to parry (tapping F parries; holding F blocks)
+    if type(keypress) == "function" and type(keyrelease) == "function" then
+        task.spawn(function()
+            pcall(keypress, 0x46)
+            task.wait(0.03)
+            pcall(keyrelease, 0x46)
+        end)
+    elseif CombatRemote then
         pcall(function()
-            CombatRemote:FireServer("SprintParry")
+            CombatRemote:FireServer("BlockStart")
+            task.delay(0.05, function()
+                pcall(function() CombatRemote:FireServer("BlockEnd") end)
+            end)
         end)
     end
 end
@@ -104,14 +114,12 @@ track(RunService.Heartbeat:Connect(function()
                         local anim = hum:FindFirstChildOfClass("Animator")
                         if anim then
                             for _, trk in ipairs(anim:GetPlayingAnimationTracks()) do
-                                if not parriedTracks[trk] and trk.IsPlaying then
-                                    local name = (trk.Name or ""):lower()
-                                    if name:find("swing") or name:find("attack") or name:find("heavy") or name:find("slash") or name:find("throw") or name:find("punch") then
-                                        if trk.TimePosition >= 0.04 and trk.TimePosition <= 0.35 then
-                                            parriedTracks[trk] = true
-                                            doParry()
-                                            return
-                                        end
+                                if not parriedTracks[trk] and trk.IsPlaying and not trk.Looped then
+                                    local len = trk.Length
+                                    if len > 0.15 and len < 2.5 and trk.TimePosition >= 0.02 and trk.TimePosition <= 0.4 then
+                                        parriedTracks[trk] = true
+                                        doParry()
+                                        return
                                     end
                                 end
                             end
@@ -165,7 +173,18 @@ local function doDodge(vel)
         side = side.Unit
     end
     if math.random(2) == 1 then side = -side end
+    local dirKey = (side:Dot(hrp.CFrame.RightVector) >= 0) and 0x44 or 0x41 -- D (0x44) or A (0x41)
 
+    -- Press directional key + Q (0x51) to dash sideways
+    if type(keypress) == "function" and type(keyrelease) == "function" then
+        task.spawn(function()
+            pcall(keypress, dirKey)
+            pcall(keypress, 0x51) -- Q
+            task.wait(0.05)
+            pcall(keyrelease, 0x51)
+            pcall(keyrelease, dirKey)
+        end)
+    end
     if CombatRemote then
         pcall(function()
             CombatRemote:FireServer("Dodge", side)
