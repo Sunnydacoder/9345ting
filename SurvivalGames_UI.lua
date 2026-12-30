@@ -422,15 +422,7 @@ fStroke.Thickness = 1.2
 fStroke.Transparency = 0.45
 fStroke.Parent = frame
 
--- Unlock cursor when UI is visible / hovered
-local modalBtn = Instance.new("TextButton")
-modalBtn.Size = UDim2.fromOffset(0, 0)
-modalBtn.BackgroundTransparency = 1
-modalBtn.Text = ""
-modalBtn.Modal = true
-modalBtn.Parent = frame
-
--- Unlock cursor every frame while UI is visible and hovered
+-- Unlock cursor every frame ONLY while UI is visible and hovered (never break shift-lock)
 local isHoveringUI = false
 frame.MouseEnter:Connect(function() isHoveringUI = true end)
 frame.MouseLeave:Connect(function() isHoveringUI = false end)
