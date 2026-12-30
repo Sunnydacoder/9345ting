@@ -37,6 +37,7 @@ local settings = {
     aimSmooth = 0.35,
     aimLead = true,
     esp = false,
+    resourceESP = false,
     infStamina = false,
     infVitals = false,
     autoWarmer = false,
@@ -326,6 +327,7 @@ track(RunService.RenderStepped:Connect(function()
                     bb.Adornee = head
                     bb.Size = UDim2.fromOffset(140, 26)
                     bb.StudsOffset = Vector3.new(0, 2.4, 0)
+                    bb.MaxDistance = math.huge
                     bb.AlwaysOnTop = true
                     bb.Parent = char
 
@@ -351,6 +353,102 @@ track(RunService.RenderStepped:Connect(function()
 end))
 
 track(Players.PlayerRemoving:Connect(removeESP))
+
+------------------------------------------------------------------------
+-- 4b. Resource ESP (Berries + Effects, Food, Water, Sticks, Stones)
+------------------------------------------------------------------------
+local BERRY_EFFECTS = {
+    ["bile berry"] = "POISON: Throw -30 hunger",
+    ["dew berry"] = "+45 thirst",
+    ["feast berry"] = "+50 hunger",
+    ["salt berry"] = "+35 hunger, -35 thirst",
+}
+
+local resourceTags = {} -- [instance] = BillboardGui
+
+local function clearResourceESP()
+    for inst, bb in pairs(resourceTags) do
+        pcall(function() if bb then bb:Destroy() end end)
+        resourceTags[inst] = nil
+    end
+end
+
+local function classifyResource(obj)
+    local n = obj.Name:lower()
+    if n:find("berry") then
+        local eff = BERRY_EFFECTS[n]
+        if not eff then
+            local hf = obj:GetAttribute("HungerFill")
+            local tf = obj:GetAttribute("ThirstFill")
+            local parts = {}
+            if hf then table.insert(parts, (hf >= 0 and "+" or "") .. tostring(hf) .. " hunger") end
+            if tf then table.insert(parts, (tf >= 0 and "+" or "") .. tostring(tf) .. " thirst") end
+            eff = #parts > 0 and table.concat(parts, ", ") or "Berry"
+        end
+        local isBad = eff:lower():find("poison") or eff:lower():find("%-30")
+        local col = isBad and Color3.fromRGB(200, 80, 255) or Color3.fromRGB(130, 240, 120)
+        return obj.Name .. " (" .. eff .. ")", col
+    elseif n:find("apple") or n:find("meat") or n:find("bread") or n:find("food") or n:find("ration") or n:find("fish") or n:find("mushroom") then
+        return obj.Name, Color3.fromRGB(130, 240, 120)
+    elseif n:find("water") or n:find("canteen") or n:find("pond") or n:find("well") then
+        return obj.Name, Color3.fromRGB(80, 190, 255)
+    elseif n:find("stick") or n:find("branch") then
+        return "Stick", Color3.fromRGB(210, 165, 100)
+    elseif n:find("stone") or n:find("rock") or n:find("flint") then
+        return "Stone", Color3.fromRGB(185, 190, 200)
+    end
+    return nil, nil
+end
+
+task.spawn(function()
+    while true do
+        task.wait(1.5)
+        if not settings.resourceESP then
+            if next(resourceTags) ~= nil then clearResourceESP() end
+        else
+            local seen = {}
+            for _, obj in ipairs(Workspace:GetDescendants()) do
+                if obj:IsA("BasePart") or obj:IsA("Model") then
+                    local label, col = classifyResource(obj)
+                    if label then
+                        local adornee = obj:IsA("BasePart") and obj or (obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart"))
+                        if adornee then
+                            seen[obj] = true
+                            if not resourceTags[obj] or not resourceTags[obj].Parent then
+                                local bb = Instance.new("BillboardGui")
+                                bb.Name = "_SG_RES_ESP"
+                                bb.Adornee = adornee
+                                bb.Size = UDim2.fromOffset(170, 22)
+                                bb.StudsOffset = Vector3.new(0, 1.5, 0)
+                                bb.MaxDistance = 800
+                                bb.AlwaysOnTop = true
+                                bb.Parent = adornee
+
+                                local lbl = Instance.new("TextLabel")
+                                lbl.Size = UDim2.fromScale(1, 1)
+                                lbl.BackgroundTransparency = 1
+                                lbl.Font = Enum.Font.GothamBold
+                                lbl.TextSize = 11
+                                lbl.TextColor3 = col
+                                lbl.TextStrokeTransparency = 0.25
+                                lbl.Text = label
+                                lbl.Parent = bb
+
+                                resourceTags[obj] = bb
+                            end
+                        end
+                    end
+                end
+            end
+            for obj, bb in pairs(resourceTags) do
+                if not seen[obj] or not obj.Parent then
+                    pcall(function() if bb then bb:Destroy() end end)
+                    resourceTags[obj] = nil
+                end
+            end
+        end
+    end
+end)
 
 ------------------------------------------------------------------------
 -- 5. Infinite Stamina & Speed Boost
@@ -550,6 +648,7 @@ makeSwitch(22, "Velocity Lead + Drop", "aimLead")
 
 makeHeader(30, "VISUALS & MOVEMENT")
 makeSwitch(31, "ESP (Red Outline + Name)", "esp")
+makeSwitch(31.5, "Resource ESP (Food/Stick/Stone)", "resourceESP")
 makeSwitch(32, "Infinite Stamina", "infStamina")
 makeSwitch(33, "Infinite Hunger & Thirst", "infVitals")
 makeSwitch(34, "Auto Warmer (No Freeze)", "autoWarmer")
@@ -714,6 +813,7 @@ end))
 local function cleanup()
     pcall(function() RunService:UnbindFromRenderStep("SG_CursorUnlock") end)
     clearAllESP()
+    clearResourceESP()
     for _, c in ipairs(conns) do
         pcall(function() c:Disconnect() end)
     end
