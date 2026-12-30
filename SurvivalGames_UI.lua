@@ -422,14 +422,14 @@ fStroke.Thickness = 1.2
 fStroke.Transparency = 0.45
 fStroke.Parent = frame
 
--- Unlock cursor every frame ONLY while UI is visible and hovered (never break shift-lock)
-local isHoveringUI = false
-frame.MouseEnter:Connect(function() isHoveringUI = true end)
-frame.MouseLeave:Connect(function() isHoveringUI = false end)
-
+-- Unlock cursor ONLY when mouse is actually inside the UI bounds
 pcall(function()
     RunService:BindToRenderStep("SG_CursorUnlock", Enum.RenderPriority.Last.Value + 10, function()
-        if frame.Visible and isHoveringUI then
+        if not frame.Visible then return end
+        local mp = UserInputService:GetMouseLocation()
+        local fp = frame.AbsolutePosition
+        local fs = frame.AbsoluteSize
+        if mp.X >= fp.X and mp.X <= fp.X + fs.X and mp.Y >= fp.Y and mp.Y <= fp.Y + fs.Y then
             UserInputService.MouseIconEnabled = true
             UserInputService.MouseBehavior = Enum.MouseBehavior.Default
         end
