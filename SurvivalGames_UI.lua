@@ -376,8 +376,10 @@ track(RunService.Heartbeat:Connect(function()
         if (char:GetAttribute("Thirst") or 100) < maxT then char:SetAttribute("Thirst", maxT) end
     end
     if settings.autoWarmer then
-        if (LocalPlayer:GetAttribute("Warmth") or 100) < 100 then LocalPlayer:SetAttribute("Warmth", 100) end
-        if (char:GetAttribute("Warmth") or 100) < 100 then char:SetAttribute("Warmth", 100) end
+        local wP = LocalPlayer:GetAttribute("Warmth")
+        if wP ~= nil and (wP < 15 or wP > 30) then LocalPlayer:SetAttribute("Warmth", 20) end
+        local wC = char:GetAttribute("Warmth")
+        if wC ~= nil and (wC < 15 or wC > 30) then char:SetAttribute("Warmth", 20) end
     end
     if settings.speedBoost then
         local hum = char:FindFirstChildOfClass("Humanoid")
