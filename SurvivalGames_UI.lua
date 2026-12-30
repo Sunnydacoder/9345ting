@@ -377,9 +377,9 @@ track(RunService.Heartbeat:Connect(function()
     end
     if settings.autoWarmer then
         local wP = LocalPlayer:GetAttribute("Warmth")
-        if wP ~= nil and (wP < 15 or wP > 30) then LocalPlayer:SetAttribute("Warmth", 20) end
+        if wP ~= nil and (wP < -5 or wP > 5) then LocalPlayer:SetAttribute("Warmth", 0) end
         local wC = char:GetAttribute("Warmth")
-        if wC ~= nil and (wC < 15 or wC > 30) then char:SetAttribute("Warmth", 20) end
+        if wC ~= nil and (wC < -5 or wC > 5) then char:SetAttribute("Warmth", 0) end
     end
     if settings.speedBoost then
         local hum = char:FindFirstChildOfClass("Humanoid")
